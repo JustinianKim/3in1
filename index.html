@@ -10,15 +10,33 @@
             font-family: "Malgun Gothic", sans-serif; 
             text-align: center; 
             background-color: #fdf6e3; 
+            transition: background-color 0.5s; /* 배경색 변경을 부드럽게 */
             color: #3e2723;
             margin: 0; padding: 5vh 10px; overflow-x: hidden;
         }
+
+        /* [축제 모드 애니메이션] */
+        @keyframes bg-rainbow {
+            0% { background-color: #fff9c4; }
+            33% { background-color: #f8bbd0; }
+            66% { background-color: #b2dfdb; }
+            100% { background-color: #fff9c4; }
+        }
+        @keyframes text-rainbow {
+            0% { color: #d32f2f; transform: scale(1); }
+            50% { color: #ff9800; transform: scale(1.1); }
+            100% { color: #d32f2f; transform: scale(1); }
+        }
+        /* 축제 모드가 활성화되었을 때 적용되는 클래스 */
+        .festival-mode { animation: bg-rainbow 2s infinite linear; }
+        .festival-text { animation: text-rainbow 0.8s infinite ease-in-out; display: inline-block; }
 
         /* 공통 스타일 */
         button {
             padding: 15px 30px; font-size: 1.5rem; font-weight: bold;
             background-color: #5d4037; color: white; border: none;
             border-radius: 50px; cursor: pointer; box-shadow: 0 6px #3e2723; margin: 5px;
+            position: relative; z-index: 10;
         }
         button:active { transform: translateY(3px); box-shadow: 0 3px #3e2723; }
         button:disabled { background-color: #ccc; box-shadow: none; }
@@ -34,9 +52,9 @@
         }
         .face-text { font-size: 22px; font-weight: 900; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 8px; }
         .red-text { color: #d32f2f !important; font-size: 50px !important; writing-mode: horizontal-tb; }
-        #result-display { font-size: 2.2rem; font-weight: bold; color: #d32f2f; margin: 15px 0; min-height: 1.2em; }
+        #result-display { font-size: 2.5rem; font-weight: bold; color: #d32f2f; margin: 15px 0; min-height: 1.2em; }
 
-        /* 주사위 디자인 (점 배치용 Grid) */
+        /* 주사위 디자인 */
         .dice-area { display: flex; justify-content: center; gap: 20px; margin: 30px 0; }
         .dice {
             width: 100px; height: 100px; background: white; border: 4px solid #5d4037;
@@ -44,8 +62,6 @@
             padding: 10px; gap: 5px; box-shadow: 0 8px 15px rgba(0,0,0,0.1);
         }
         .dot { background: #3e2723; border-radius: 50%; width: 100%; height: 100%; visibility: hidden; }
-
-        /* 주사위 숫자별 점 위치 설정 */
         .dice[data-val="1"] .dot:nth-child(5) { visibility: visible; }
         .dice[data-val="2"] .dot:nth-child(1), .dice[data-val="2"] .dot:nth-child(9) { visibility: visible; }
         .dice[data-val="3"] .dot:nth-child(1), .dice[data-val="3"] .dot:nth-child(5), .dice[data-val="3"] .dot:nth-child(9) { visibility: visible; }
@@ -60,14 +76,10 @@
 
         @keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
         .rolling { animation: shake 0.1s infinite; }
-        #fireworks { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
-        .particle { position: absolute; font-size: 2rem; animation: pop 1s forwards; }
-        @keyframes pop { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
         .home-btn { background-color: #8d6e63; font-size: 1.1rem; margin-top: 30px; }
     </style>
 </head>
 <body>
-    <div id="fireworks"></div>
 
     <div id="view-menu" class="section active">
         <h1 style="margin-bottom: 30px;">🧧 명절 놀이 세트</h1>
@@ -116,40 +128,45 @@
 
     <script>
         let diceCount = 1;
+
         function showSection(id) {
             document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
             document.getElementById(id).classList.add('active');
-            clearEffects();
+            stopFestival();
         }
+
         function goHome() { showSection('view-menu'); }
-        function clearEffects() {
-            document.getElementById('result-display').innerText = "";
-            document.getElementById('fireworks').innerHTML = "";
+
+        // 축제 효과 시작
+        function startFestival() {
+            document.body.classList.add('festival-mode');
+            const display = document.getElementById('result-display');
+            const diceStat = document.getElementById('dice-status');
+            display.classList.add('festival-text');
+            diceStat.classList.add('festival-text');
         }
 
-        function celebrate() {
-            const container = document.getElementById('fireworks');
-            for (let i = 0; i < 30; i++) {
-                const p = document.createElement('div');
-                p.className = 'particle';
-                p.innerText = ['🎉', '✨', '🎊', '🏮'][Math.floor(Math.random() * 4)];
-                p.style.left = '50%'; p.style.top = '50%';
-                p.style.setProperty('--x', (Math.random() - 0.5) * 400 + 'px');
-                p.style.setProperty('--y', (Math.random() - 0.5) * 400 + 'px');
-                container.appendChild(p);
-                setTimeout(() => p.remove(), 1000);
-            }
+        // 축제 효과 중지
+        function stopFestival() {
+            document.body.classList.remove('festival-mode');
+            const display = document.getElementById('result-display');
+            const diceStat = document.getElementById('dice-status');
+            display.classList.remove('festival-text');
+            diceStat.classList.remove('festival-text');
+            display.innerText = "";
         }
 
-        /* --- 윷놀이 로직 (기존 유지) --- */
+        /* --- 윷놀이 로직 --- */
         function startYut() {
+            stopFestival();
             const btn = document.getElementById('yutBtn');
             const status = document.getElementById('yut-status');
             const display = document.getElementById('result-display');
             const sticks = document.querySelectorAll('#view-yut .yut-stick');
-            btn.disabled = true; display.innerText = ""; status.innerText = "윷 던지는 중...";
+            btn.disabled = true; status.innerText = "윷 던지는 중...";
             let backIdx = Math.floor(Math.random() * 4);
             sticks.forEach(s => { s.classList.add('rolling'); s.classList.remove('is-back-yut-border'); });
+
             setTimeout(() => {
                 sticks.forEach(s => s.classList.remove('rolling'));
                 let res = []; for(let i=0; i<4; i++) res.push(Math.random() < 0.5);
@@ -165,54 +182,47 @@
                 });
                 const names = ["모(5)", "도(1)", "개(2)", "걸(3)", "윷(4)"];
                 display.innerText = isBackDo ? "뒷도(-1)" : names[belly];
-                if(belly === 0 || belly === 4) { status.innerText = "★ 한 번 더! ★"; celebrate(); }
-                else { status.innerText = "결과가 나왔습니다!"; }
+                if(belly === 0 || belly === 4) {
+                    status.innerText = "★ 대박! 한 번 더! ★";
+                    startFestival();
+                } else { status.innerText = "결과가 나왔습니다!"; }
                 btn.disabled = false;
             }, 800);
         }
 
-        /* --- 주사위 로직 (점 구현) --- */
+        /* --- 주사위 로직 --- */
         function createDiceHTML() {
-            return `<div class="dice" data-val="1">
-                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
-            </div>`;
+            return `<div class="dice" data-val="1"><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
         }
-
         function setDiceCount(n) {
             diceCount = n;
-            const area = document.getElementById('dice-area');
-            area.innerHTML = n === 1 ? createDiceHTML() : createDiceHTML() + createDiceHTML();
+            document.getElementById('dice-area').innerHTML = n === 1 ? createDiceHTML() : createDiceHTML() + createDiceHTML();
             document.getElementById('dice-status').innerText = n + "개 모드 선택됨";
+            stopFestival();
         }
-
         function startDice() {
+            stopFestival();
             const btn = document.getElementById('diceBtn');
             const diceElements = document.querySelectorAll('.dice');
             const stat = document.getElementById('dice-status');
-            btn.disabled = true; stat.innerText = "주사위 굴리는 중...";
+            btn.disabled = true; stat.innerText = "데굴데굴...";
             diceElements.forEach(d => d.classList.add('rolling'));
-
             setTimeout(() => {
                 let vals = [];
                 diceElements.forEach(d => {
                     d.classList.remove('rolling');
                     let v = Math.floor(Math.random() * 6) + 1;
-                    d.setAttribute('data-val', v); // 점 위치 변경을 위해 data-val 값 수정
-                    vals.push(v);
+                    d.setAttribute('data-val', v); vals.push(v);
                 });
                 if (diceCount === 2 && vals[0] === vals[1]) {
-                    stat.innerText = "더블! " + vals[0] + "이(가) 똑같이 나왔어요!";
-                    celebrate();
-                } else {
-                    stat.innerText = "결과: " + (diceCount === 1 ? vals[0] : vals[0] + ", " + vals[1]);
-                }
+                    stat.innerText = "🎊 더블! 대박입니다! 🎊";
+                    startFestival();
+                } else { stat.innerText = "결과: " + (diceCount === 1 ? vals[0] : vals[0] + ", " + vals[1]); }
                 btn.disabled = false;
             }, 800);
         }
 
-        /* --- 로또 로직 (기존 유지) --- */
+        /* --- 로또 로직 --- */
         function generateLotto() {
             const fix = document.getElementById('lotto-fix');
             let fVal = parseInt(fix.value);
@@ -223,8 +233,7 @@
                 let s = new Set(); if(!isNaN(fVal)) s.add(fVal);
                 while(s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
                 let sorted = Array.from(s).sort((a,b)=>a-b);
-                let row = `<div class="lotto-row">${sorted.map(n=>`<div class="lotto-ball">${n}</div>`).join('')}</div>`;
-                res.innerHTML += row;
+                res.innerHTML += `<div class="lotto-row">${sorted.map(n=>`<div class="lotto-ball">${n}</div>`).join('')}</div>`;
             }
         }
     </script>
