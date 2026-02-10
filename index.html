@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>명절 종합 놀이 세트</title>
+    <style>
+        * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+        body { 
+            font-family: "Malgun Gothic", sans-serif; 
+            text-align: center; 
+            background-color: #fdf6e3; 
+            color: #3e2723;
+            margin: 0; padding: 5vh 10px; overflow-x: hidden;
+        }
+
+        /* 공통 스타일 */
+        button {
+            padding: 15px 30px; font-size: 1.5rem; font-weight: bold;
+            background-color: #5d4037; color: white; border: none;
+            border-radius: 50px; cursor: pointer; box-shadow: 0 6px #3e2723; margin: 5px;
+        }
+        button:active { transform: translateY(3px); box-shadow: 0 3px #3e2723; }
+        button:disabled { background-color: #ccc; box-shadow: none; }
+        .section { display: none; width: 100%; max-width: 600px; margin: 0 auto; }
+        .active { display: block; }
+        .menu-btn { width: 80%; margin: 15px auto; display: block; padding: 25px; font-size: 2rem; }
+
+        /* 윷 디자인 */
+        .yut-container { display: flex; justify-content: center; gap: 10px; margin: 20px 0; }
+        .yut-stick {
+            width: 70px; height: 210px; background: #f4e4bc; border: 4px solid #5d4037;
+            border-radius: 35px; display: flex; align-items: center; justify-content: center;
+        }
+        .face-text { font-size: 22px; font-weight: 900; writing-mode: vertical-rl; text-orientation: upright; letter-spacing: 8px; }
+        .red-text { color: #d32f2f !important; font-size: 50px !important; writing-mode: horizontal-tb; }
+        #result-display { font-size: 2.2rem; font-weight: bold; color: #d32f2f; margin: 15px 0; min-height: 1.2em; }
+
+        /* 주사위 디자인 (점 배치용 Grid) */
+        .dice-area { display: flex; justify-content: center; gap: 20px; margin: 30px 0; }
+        .dice {
+            width: 100px; height: 100px; background: white; border: 4px solid #5d4037;
+            border-radius: 15px; display: grid; grid-template-areas: "a b c" "d e f" "g h i";
+            padding: 10px; gap: 5px; box-shadow: 0 8px 15px rgba(0,0,0,0.1);
+        }
+        .dot { background: #3e2723; border-radius: 50%; width: 100%; height: 100%; visibility: hidden; }
+
+        /* 주사위 숫자별 점 위치 설정 */
+        .dice[data-val="1"] .dot:nth-child(5) { visibility: visible; }
+        .dice[data-val="2"] .dot:nth-child(1), .dice[data-val="2"] .dot:nth-child(9) { visibility: visible; }
+        .dice[data-val="3"] .dot:nth-child(1), .dice[data-val="3"] .dot:nth-child(5), .dice[data-val="3"] .dot:nth-child(9) { visibility: visible; }
+        .dice[data-val="4"] .dot:nth-child(1), .dice[data-val="4"] .dot:nth-child(3), .dice[data-val="4"] .dot:nth-child(7), .dice[data-val="4"] .dot:nth-child(9) { visibility: visible; }
+        .dice[data-val="5"] .dot:nth-child(1), .dice[data-val="5"] .dot:nth-child(3), .dice[data-val="5"] .dot:nth-child(5), .dice[data-val="5"] .dot:nth-child(7), .dice[data-val="5"] .dot:nth-child(9) { visibility: visible; }
+        .dice[data-val="6"] .dot:nth-child(1), .dice[data-val="6"] .dot:nth-child(3), .dice[data-val="6"] .dot:nth-child(4), .dice[data-val="6"] .dot:nth-child(6), .dice[data-val="6"] .dot:nth-child(7), .dice[data-val="6"] .dot:nth-child(9) { visibility: visible; }
+
+        /* 로또 디자인 */
+        .lotto-input { font-size: 1.5rem; padding: 10px; width: 80px; text-align: center; border: 3px solid #5d4037; border-radius: 10px; }
+        .lotto-row { background: #f4e4bc; margin: 8px 0; padding: 12px; border-radius: 15px; border: 2px solid #5d4037; display: flex; justify-content: space-around; }
+        .lotto-ball { width: 35px; height: 35px; background: #5d4037; color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; }
+
+        @keyframes shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(5deg); } 75% { transform: rotate(-5deg); } }
+        .rolling { animation: shake 0.1s infinite; }
+        #fireworks { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 999; }
+        .particle { position: absolute; font-size: 2rem; animation: pop 1s forwards; }
+        @keyframes pop { 0% { transform: translate(0, 0) scale(1); opacity: 1; } 100% { transform: translate(var(--x), var(--y)) scale(0); opacity: 0; } }
+        .home-btn { background-color: #8d6e63; font-size: 1.1rem; margin-top: 30px; }
+    </style>
+</head>
+<body>
+    <div id="fireworks"></div>
+
+    <div id="view-menu" class="section active">
+        <h1 style="margin-bottom: 30px;">🧧 명절 놀이 세트</h1>
+        <button class="menu-btn" onclick="showSection('view-yut')">윷 던지기</button>
+        <button class="menu-btn" onclick="showSection('view-dice')">주사위 던지기</button>
+        <button class="menu-btn" onclick="showSection('view-lotto')">로또 번호 추출</button>
+    </div>
+
+    <div id="view-yut" class="section">
+        <div id="yut-status" style="font-size: 1.5rem;">윷을 던져주세요!</div>
+        <div id="result-display"></div>
+        <div class="yut-container">
+            <div class="yut-stick"><div class="face-text">XXXX</div></div>
+            <div class="yut-stick"><div class="face-text">XXXX</div></div>
+            <div class="yut-stick"><div class="face-text">XXXX</div></div>
+            <div class="yut-stick"><div class="face-text">XXXX</div></div>
+        </div>
+        <button id="yutBtn" onclick="startYut()">던지기!</button><br>
+        <button class="home-btn" onclick="goHome()">메인 메뉴로</button>
+    </div>
+
+    <div id="view-dice" class="section">
+        <div id="dice-status" style="font-size: 1.5rem; margin-bottom: 10px;">모드를 선택하고 던지세요!</div>
+        <div class="dice-area" id="dice-area">
+            <div class="dice" data-val="1">
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            </div>
+        </div>
+        <button onclick="setDiceCount(1)">1개 모드</button>
+        <button onclick="setDiceCount(2)">2개 모드</button><br><br>
+        <button id="diceBtn" onclick="startDice()" style="background-color: #d32f2f;">주사위 던지기!</button><br>
+        <button class="home-btn" onclick="goHome()">메인 메뉴로</button>
+    </div>
+
+    <div id="view-lotto" class="section">
+        <h2>🍀 로또 번호 추출기</h2>
+        <p>꼭 포함할 숫자 (1~45):</p>
+        <input type="number" id="lotto-fix" class="lotto-input" min="1" max="45">
+        <br><br>
+        <button onclick="generateLotto()">추출하기!</button>
+        <div id="lotto-results"></div>
+        <button class="home-btn" onclick="goHome()">메인 메뉴로</button>
+    </div>
+
+    <script>
+        let diceCount = 1;
+        function showSection(id) {
+            document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            clearEffects();
+        }
+        function goHome() { showSection('view-menu'); }
+        function clearEffects() {
+            document.getElementById('result-display').innerText = "";
+            document.getElementById('fireworks').innerHTML = "";
+        }
+
+        function celebrate() {
+            const container = document.getElementById('fireworks');
+            for (let i = 0; i < 30; i++) {
+                const p = document.createElement('div');
+                p.className = 'particle';
+                p.innerText = ['🎉', '✨', '🎊', '🏮'][Math.floor(Math.random() * 4)];
+                p.style.left = '50%'; p.style.top = '50%';
+                p.style.setProperty('--x', (Math.random() - 0.5) * 400 + 'px');
+                p.style.setProperty('--y', (Math.random() - 0.5) * 400 + 'px');
+                container.appendChild(p);
+                setTimeout(() => p.remove(), 1000);
+            }
+        }
+
+        /* --- 윷놀이 로직 (기존 유지) --- */
+        function startYut() {
+            const btn = document.getElementById('yutBtn');
+            const status = document.getElementById('yut-status');
+            const display = document.getElementById('result-display');
+            const sticks = document.querySelectorAll('#view-yut .yut-stick');
+            btn.disabled = true; display.innerText = ""; status.innerText = "윷 던지는 중...";
+            let backIdx = Math.floor(Math.random() * 4);
+            sticks.forEach(s => { s.classList.add('rolling'); s.classList.remove('is-back-yut-border'); });
+            setTimeout(() => {
+                sticks.forEach(s => s.classList.remove('rolling'));
+                let res = []; for(let i=0; i<4; i++) res.push(Math.random() < 0.5);
+                let belly = res.filter(v => v).length;
+                let isBackDo = (belly === 1 && res[backIdx]);
+                sticks.forEach((s, i) => {
+                    const txt = s.querySelector('.face-text');
+                    if(res[i]) {
+                        if(isBackDo && i === backIdx) {
+                            txt.innerText = "退"; txt.className = "face-text red-text"; s.classList.add('is-back-yut-border');
+                        } else { txt.innerText = ""; txt.className = "face-text"; }
+                    } else { txt.innerText = "XXXX"; txt.className = "face-text"; }
+                });
+                const names = ["모(5)", "도(1)", "개(2)", "걸(3)", "윷(4)"];
+                display.innerText = isBackDo ? "뒷도(-1)" : names[belly];
+                if(belly === 0 || belly === 4) { status.innerText = "★ 한 번 더! ★"; celebrate(); }
+                else { status.innerText = "결과가 나왔습니다!"; }
+                btn.disabled = false;
+            }, 800);
+        }
+
+        /* --- 주사위 로직 (점 구현) --- */
+        function createDiceHTML() {
+            return `<div class="dice" data-val="1">
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+                <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+            </div>`;
+        }
+
+        function setDiceCount(n) {
+            diceCount = n;
+            const area = document.getElementById('dice-area');
+            area.innerHTML = n === 1 ? createDiceHTML() : createDiceHTML() + createDiceHTML();
+            document.getElementById('dice-status').innerText = n + "개 모드 선택됨";
+        }
+
+        function startDice() {
+            const btn = document.getElementById('diceBtn');
+            const diceElements = document.querySelectorAll('.dice');
+            const stat = document.getElementById('dice-status');
+            btn.disabled = true; stat.innerText = "주사위 굴리는 중...";
+            diceElements.forEach(d => d.classList.add('rolling'));
+
+            setTimeout(() => {
+                let vals = [];
+                diceElements.forEach(d => {
+                    d.classList.remove('rolling');
+                    let v = Math.floor(Math.random() * 6) + 1;
+                    d.setAttribute('data-val', v); // 점 위치 변경을 위해 data-val 값 수정
+                    vals.push(v);
+                });
+                if (diceCount === 2 && vals[0] === vals[1]) {
+                    stat.innerText = "더블! " + vals[0] + "이(가) 똑같이 나왔어요!";
+                    celebrate();
+                } else {
+                    stat.innerText = "결과: " + (diceCount === 1 ? vals[0] : vals[0] + ", " + vals[1]);
+                }
+                btn.disabled = false;
+            }, 800);
+        }
+
+        /* --- 로또 로직 (기존 유지) --- */
+        function generateLotto() {
+            const fix = document.getElementById('lotto-fix');
+            let fVal = parseInt(fix.value);
+            if (fix.value && (fVal < 1 || fVal > 45)) { alert("1~45 사이만 가능!"); return; }
+            const res = document.getElementById('lotto-results');
+            res.innerHTML = "";
+            for (let i = 0; i < 5; i++) {
+                let s = new Set(); if(!isNaN(fVal)) s.add(fVal);
+                while(s.size < 6) s.add(Math.floor(Math.random() * 45) + 1);
+                let sorted = Array.from(s).sort((a,b)=>a-b);
+                let row = `<div class="lotto-row">${sorted.map(n=>`<div class="lotto-ball">${n}</div>`).join('')}</div>`;
+                res.innerHTML += row;
+            }
+        }
+    </script>
+</body>
+</html>
